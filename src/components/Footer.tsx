@@ -29,9 +29,12 @@ export function Footer() {
             ))}
           </ul>
         </div>
-        <p className="font-semibold lg:col-span-2">
-          To symulacja, nie porada inwestycyjna ani podatkowa.
-        </p>
+        <div className="lg:col-span-2">
+          <p className="font-semibold">To symulacja, nie porada inwestycyjna ani podatkowa.</p>
+          <p className="mt-2 text-sm text-muted">
+            Liczymy wejścia na stronę przez GoatCounter, bez ciasteczek. Kwot z kalkulatora nie wysyłamy.
+          </p>
+        </div>
       </div>
     </footer>
   )

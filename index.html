@@ -18,5 +18,26 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Adres zawiera kwoty z kalkulatora, a count.js zawsze wysyła je w polu q. Liczymy samo wejście.
+      function countVisit() {
+        var counter = window.goatcounter
+        var getData = counter.get_data
+        counter.get_data = function (vars) {
+          var data = getData(vars)
+          data.p = location.pathname
+          delete data.q
+          return data
+        }
+        counter.count()
+      }
+    </script>
+    <script
+      data-goatcounter="https://kragg5.goatcounter.com/count"
+      data-goatcounter-settings='{"no_onload": true}'
+      async
+      src="https://gc.zgo.at/count.js"
+      onload="countVisit()"
+    ></script>
   </body>
 </html>
