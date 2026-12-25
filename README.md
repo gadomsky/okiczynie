@@ -1,6 +1,6 @@
 # OKI czy zwykłe konto?
 
-**https://gadomsky.github.io/okiczynie/**
+**https://okiczynie.pl/**
 
 Symulator pokazujący, które konto daje więcej na rękę. Działa w całości w przeglądarce.
 
