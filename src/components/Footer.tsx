@@ -1,13 +1,13 @@
 import { TAX } from '../config/tax'
-import { formatMoney } from '../lib/format'
 
 const ASSUMPTIONS = [
   'Zwrot jest równy co roku. Prawdziwa giełda tak nie działa.',
   'Nie liczymy prowizji ani kosztów przewalutowania.',
   `Symulacja zaczyna się 1 stycznia ${TAX.okiStartYear}, a stopa NBP od ${TAX.okiStartYear + 1} się nie zmienia.`,
-  'Podatek OKI pobieramy z konta na koniec każdego roku.',
+  'Średnią wartość aktywów liczymy z początku i końca roku. Naprawdę liczy się ją z wycen z każdego dnia.',
+  'Podatek OKI pobieramy z konta na koniec każdego roku. Naprawdę płacisz go do 31 maja następnego roku.',
   'Podział kwoty między konta ustalasz raz i trzymasz się go do końca.',
-  `Wykorzystana część limitu ${formatMoney(TAX.reliefLimit)} to stała kwota.`,
+  'Wykorzystana część limitu to stała kwota.',
   'Kwoty nie uwzględniają inflacji.',
 ]
 

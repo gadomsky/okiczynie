@@ -2,6 +2,8 @@ import { RETURN_RANGE } from '../config/app'
 import { TAX } from '../config/tax'
 
 export type SaleMode = 'end' | 'yearly'
+/** relief: polskie akcje i ETF-y z ulgą; savings: obligacje oszczędnościowe i lokaty; foreign: bez ulgi. */
+export type Asset = 'relief' | 'savings' | 'foreign'
 export type Winner = 'oki' | 'regular' | 'tie'
 
 /** Ustawienia symulacji. Pola z końcówką Pct są w procentach (7 = 7%). */
@@ -9,8 +11,7 @@ export interface Settings {
   initial: number
   /** Dopłata na początku każdego roku, także pierwszego. */
   contribution: number
-  /** true: polskie akcje i ETF-y z ulgą; false: All-World, zagraniczne akcje. */
-  relief: boolean
+  asset: Asset
   returnPct: number
   years: number
   nbpPct: number
@@ -90,14 +91,23 @@ export function okiRatePct(calendarYear: number, nbpPct: number): number {
   return calendarYear <= TAX.okiStartYear ? TAX.okiFirstYearRatePct : okiRateFromNbpPct(nbpPct)
 }
 
-/** Limit wolny od podatku dostępny w danym roku. Zero dla aktywów bez ulgi. */
+/** Limit wolny od podatku przed waloryzacją. Zero dla aktywów bez ulgi. */
+export function baseLimit(asset: Asset): number {
+  if (asset === 'foreign') return 0
+  return asset === 'savings' ? TAX.savingsLimit : TAX.reliefLimit
+}
+
+/** Limit wolny od podatku dostępny w danym roku. Zaokrąglany w dół po każdej waloryzacji. */
 export function availableLimit(
   calendarYear: number,
-  s: Pick<Settings, 'relief' | 'usedLimit' | 'indexationPct'>,
+  s: Pick<Settings, 'asset' | 'usedLimit' | 'indexationPct'>,
 ): number {
-  if (!s.relief) return 0
-  const steps = Math.max(0, calendarYear - TAX.limitIndexationStartYear + 1)
-  const limit = TAX.reliefLimit * (1 + s.indexationPct / 100) ** steps
+  let limit = baseLimit(s.asset)
+  for (let year = TAX.limitIndexationStartYear; year <= calendarYear; year++) {
+    const units = (limit * (100 + s.indexationPct)) / 100 / TAX.limitRounding
+    // Drobny dodatek chroni pełne setki przed błędem zmiennego przecinka.
+    limit = Math.floor(units + 1e-6) * TAX.limitRounding
+  }
   return Math.max(0, limit - s.usedLimit)
 }
 

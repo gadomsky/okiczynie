@@ -79,7 +79,8 @@ export function Intro() {
       <div className="grid grid-cols-2 gap-5 self-end sm:gap-10">
         <Account account="oki" name="OKI">
           Mały podatek co roku: {formatPercent(TAX.okiFirstYearRatePct, 2)} wartości w {TAX.okiStartYear}. Z ulgą
-          pierwsze {formatMoney(TAX.reliefLimit)} jest bez podatku.
+          pierwsze {formatMoney(TAX.reliefLimit)} jest bez podatku, a dla obligacji oszczędnościowych i lokat{' '}
+          {formatMoney(TAX.savingsLimit)}.
         </Account>
         <Account account="regular" name="Zwykłe konto">
           {formatPercent(TAX.capitalGainsRate * 100)} od zysku, dopiero gdy sprzedasz. Bez zysku nie ma podatku.

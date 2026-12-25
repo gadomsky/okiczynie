@@ -1,5 +1,5 @@
 import { TAX } from '../config/tax'
-import { formatMoney } from '../lib/format'
+import { formatPercent } from '../lib/format'
 import { Swatch } from './Section'
 
 const GROUPS = [
@@ -7,7 +7,7 @@ const GROUPS = [
     account: 'oki',
     title: 'OKI często wygrywa, gdy',
     points: [
-      `masz aktywa z ulgą i mieścisz się w limicie ${formatMoney(TAX.reliefLimit)}`,
+      'masz aktywa z ulgą i mieścisz się w limicie bez podatku',
       'dobrze zarabiasz i często sprzedajesz',
       'dostajesz wysokie dywidendy',
     ],
@@ -39,6 +39,13 @@ export function WhenItPays() {
             </ul>
           </div>
         ))}
+      </div>
+      <div className="mt-10 max-w-[65ch]">
+        <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Masz już akcje na zwykłym koncie?</h2>
+        <p className="mt-3 text-muted">
+          Nie przeniesiesz ich do OKI. Musisz je sprzedać, rozliczyć {formatPercent(TAX.capitalGainsRate * 100)} od
+          zysku i wpłacić gotówkę. Symulacja zakłada, że zaczynasz od gotówki, więc tego podatku nie liczy.
+        </p>
       </div>
     </section>
   )

@@ -28,7 +28,7 @@ describe('tabela kontrolna (0,85%, limit 100k)', () => {
     [200_000, 0, 20, true, 184_305, 200_000],
     [200_000, 7, 20, false, 656_138, 664_889],
   ])('kwota %i, zwrot %i, lata %i, ulga %s: OKI %i, zwykłe %i', (initial, returnPct, years, relief, oki, regular) => {
-    const { final } = simulate(make({ initial, returnPct, years, relief }))
+    const { final } = simulate(make({ initial, returnPct, years, asset: relief ? 'relief' : 'foreign' }))
     within1(final.oki, oki)
     within1(final.regular, regular)
   })
@@ -51,7 +51,7 @@ describe('stawka OKI', () => {
 })
 
 describe('limit', () => {
-  const base = { relief: true, usedLimit: 0, indexationPct: 10 }
+  const base = { asset: 'relief' as const, usedLimit: 0, indexationPct: 10 }
   it('jest waloryzowany dopiero od 2030', () => {
     expect(availableLimit(2029, base)).toBe(100_000)
     expect(availableLimit(2030, base)).toBeCloseTo(110_000)
@@ -62,11 +62,33 @@ describe('limit', () => {
     expect(availableLimit(2027, { ...base, usedLimit: 100_000 })).toBe(0)
   })
   it('nie dotyczy aktywów bez ulgi', () => {
-    expect(availableLimit(2035, { ...base, relief: false })).toBe(0)
+    expect(availableLimit(2035, { ...base, asset: 'foreign' })).toBe(0)
+  })
+  it('po każdej waloryzacji zaokrągla w dół do 100 zł', () => {
+    const s = { ...base, indexationPct: 2.55 }
+    expect(availableLimit(2030, s)).toBe(102_500)
+    expect(availableLimit(2031, s)).toBe(105_100)
+    expect(availableLimit(2030, { ...s, asset: 'savings' })).toBe(25_600)
+  })
+  it('nie gubi 100 zł przez błąd zmiennego przecinka', () => {
+    for (let pct = 0; pct <= 10; pct += 0.1) {
+      const indexationPct = Math.round(pct * 10) / 10
+      expect(availableLimit(2030, { ...base, indexationPct })).toBe(100_000 + Math.round(indexationPct * 10) * 100)
+    }
+  })
+  it('dla oszczędności wynosi 25 000 zł', () => {
+    expect(availableLimit(2027, { ...base, asset: 'savings' })).toBe(25_000)
+    expect(availableLimit(2027, { ...base, asset: 'savings', usedLimit: 10_000 })).toBe(15_000)
+  })
+  it('przykłady Ministerstwa Finansów na 2027', () => {
+    const tax = (changes: Partial<Settings>) => simulate(make({ years: 1, returnPct: 0, ...changes })).final.okiTax
+    expect(tax({ asset: 'savings', initial: 25_000 })).toBe(0)
+    expect(tax({ asset: 'savings', initial: 26_000 })).toBeCloseTo(8.5)
+    expect(tax({ initial: 120_000, returnPct: -100 / 6 })).toBeCloseTo(85)
   })
   it('w pełni wykorzystany działa jak brak ulgi', () => {
     const used = simulate(make({ usedLimit: 100_000 })).final.oki
-    expect(used).toBeCloseTo(simulate(make({ relief: false })).final.oki)
+    expect(used).toBeCloseTo(simulate(make({ asset: 'foreign' })).final.oki)
   })
 })
 
@@ -124,7 +146,7 @@ describe('przebieg w czasie', () => {
     }
   })
   it('znajduje przecięcie', () => {
-    const { crossovers, points } = simulate(make({ initial: 200_000, relief: false }))
+    const { crossovers, points } = simulate(make({ initial: 200_000, asset: 'foreign' }))
     expect(crossovers).toHaveLength(1)
     const before = points[Math.floor(crossovers[0].year)]
     const after = points[Math.ceil(crossovers[0].year)]
@@ -150,7 +172,7 @@ describe('próg opłacalności', () => {
     expect(zones[1].from).toBeCloseTo(0, 3)
   })
   it('brak progu', () => {
-    const zones = findZones(make({ initial: 1_000_000, relief: false, years: 40, nbpPct: 10 }))
+    const zones = findZones(make({ initial: 1_000_000, asset: 'foreign', years: 40, nbpPct: 10 }))
     expect(zones).toEqual([{ from: -10, to: 20, winner: 'regular' }])
   })
   it('kilka przecięć', () => {

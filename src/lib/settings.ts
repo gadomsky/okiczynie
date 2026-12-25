@@ -1,11 +1,11 @@
 import { RETURN_RANGE } from '../config/app'
 import { TAX } from '../config/tax'
-import type { Settings } from './simulate'
+import { baseLimit, type Asset, type Settings } from './simulate'
 
 export const DEFAULTS: Settings = {
   initial: 50_000,
   contribution: 0,
-  relief: true,
+  asset: 'relief',
   returnPct: 7,
   years: 20,
   nbpPct: TAX.defaultNbpPct,
@@ -45,6 +45,9 @@ const PARAMS: Record<NumericKey, string> = {
   usedLimit: 'limit',
   indexationPct: 'waloryzacja',
 }
+/** Wartości 1 i 0 zostają, żeby działały stare linki. */
+const ASSET_PARAM: Record<Asset, string> = { relief: '1', savings: 'oszczednosci', foreign: '0' }
+const ASSETS = Object.keys(ASSET_PARAM) as Asset[]
 const NUMERIC_KEYS = Object.keys(PARAMS) as NumericKey[]
 
 /**
@@ -57,7 +60,7 @@ export function toQuery(s: Settings): string {
   for (const key of NUMERIC_KEYS) {
     if (always.includes(key) || s[key] !== DEFAULTS[key]) query.set(PARAMS[key], String(s[key]))
   }
-  query.set('ulga', s.relief ? '1' : '0')
+  query.set('ulga', ASSET_PARAM[s.asset])
   if (s.saleMode === 'yearly') query.set('sprzedaz', 'co-roku')
   if (s.deductLoss) query.set('odlicz', '1')
   return query.toString()
@@ -73,7 +76,8 @@ export function fromQuery(search: string): Settings {
     const value = Number(raw.replace(',', '.'))
     if (Number.isFinite(value)) s[key] = clampSetting(key, value)
   }
-  s.relief = query.get('ulga') !== '0'
+  s.asset = ASSETS.find((asset) => ASSET_PARAM[asset] === query.get('ulga')) ?? DEFAULTS.asset
+  if (s.asset === 'savings') s.usedLimit = Math.min(s.usedLimit, baseLimit(s.asset))
   s.saleMode = query.get('sprzedaz') === 'co-roku' ? 'yearly' : 'end'
   s.deductLoss = query.get('odlicz') === '1'
   return s
@@ -106,17 +110,17 @@ const scenario = (name: string, changes: Partial<Settings>): Scenario => ({
 
 export const SCENARIOS: Scenario[] = [
   scenario('50k w polskie akcje na 20 lat', {}),
-  scenario('All-World na 30 lat', { initial: 100_000, relief: false, years: 30 }),
+  scenario('All-World na 30 lat', { initial: 100_000, asset: 'foreign', years: 30 }),
   scenario('Aktywny trading za granicą', {
     initial: 100_000,
-    relief: false,
+    asset: 'foreign',
     returnPct: 10,
     years: 10,
     saleMode: 'yearly',
   }),
   scenario('Spółka dywidendowa', { initial: 100_000, returnPct: 8, dividendPct: 6, years: 15 }),
   // 50 000 × 0,903^9 ≈ 19 960 zł
-  scenario('Strata 50k → 20k', { relief: false, returnPct: -9.7, years: 9, deductLoss: true }),
+  scenario('Strata 50k → 20k', { asset: 'foreign', returnPct: -9.7, years: 9, deductLoss: true }),
 ]
 
 export function sameSettings(a: Settings, b: Settings): boolean {

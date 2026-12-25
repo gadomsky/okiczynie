@@ -14,10 +14,14 @@ export const TAX = {
 
   /** Najmniejszy udział aktywów kwalifikowanych w ETF-ie z ulgą, w procentach. */
   reliefMinQualifiedPct: 70,
-  /** Limit bez podatku dla aktywów z ulgą. Jeden na osobę. */
+  /** Łączny limit bez podatku dla aktywów z ulgą. Jeden na osobę. */
   reliefLimit: 100_000,
-  /** Pierwszy rok, w którym limit jest waloryzowany. */
+  /** Limit dla obligacji oszczędnościowych i lokat. Mieści się w łącznym limicie. */
+  savingsLimit: 25_000,
+  /** Pierwszy rok, w którym limity są waloryzowane. */
   limitIndexationStartYear: 2030,
+  /** Po waloryzacji limit zaokrągla się w dół do pełnych tylu złotych. */
+  limitRounding: 100,
 
   /** Domyślna stopa referencyjna NBP, w procentach. Stan z grudnia 2026. */
   defaultNbpPct: 3.75,

@@ -58,13 +58,21 @@ describe('adres URL', () => {
   })
   it('odtwarza wszystkie ustawienia zaawansowane', () => {
     const s: Settings = {
-      initial: 123_456, contribution: 7_000, relief: false, returnPct: -3.4, years: 33, nbpPct: 2.75,
+      initial: 123_456, contribution: 7_000, asset: 'foreign', returnPct: -3.4, years: 33, nbpPct: 2.75,
       dividendPct: 1.5, saleMode: 'yearly', usedLimit: 40_000, indexationPct: 2.5, deductLoss: true,
     }
     expect(fromQuery(toQuery(s))).toEqual(s)
   })
   it('radzi sobie z błędnymi danymi', () => {
     expect(fromQuery('?kwota=abc&zwrot=999&lata=0')).toEqual({ ...DEFAULTS, returnPct: 20, years: 1 })
+  })
+  it('zapisuje rodzaj inwestycji i czyta stare linki', () => {
+    const savings: Settings = { ...DEFAULTS, asset: 'savings', usedLimit: 5_000 }
+    expect(fromQuery(toQuery(savings))).toEqual(savings)
+    expect(fromQuery('?ulga=1').asset).toBe('relief')
+    expect(fromQuery('?ulga=0').asset).toBe('foreign')
+    expect(fromQuery('?ulga=xyz').asset).toBe('relief')
+    expect(fromQuery('?ulga=oszczednosci&limit=90000').usedLimit).toBe(25_000)
   })
   it('zawsze zapisuje stopę NBP', () => {
     expect(toQuery(DEFAULTS)).toContain('nbp=')
@@ -79,7 +87,7 @@ describe('werdykt', () => {
     expect(plain(formatMoney(v.amount))).toBe('23 197 zł')
   })
   it('różnica poniżej 1% to remis', () => {
-    const s = make({ initial: 200_000, relief: false, years: 17 })
+    const s = make({ initial: 200_000, asset: 'foreign', years: 17 })
     expect(Math.abs(simulate(s).relativeDifference)).toBeLessThan(0.01)
     expect(verdict(s).winner).toBe('tie')
   })
@@ -105,7 +113,7 @@ describe('przypadki brzegowe w tekstach', () => {
   it('przy groszach nie ogłasza wygranej o 0 zł ani braku zysku', () => {
     const s = make({ initial: 2, years: 1 })
     expect(getVerdict(s, simulate(s)).winner).toBe('tie')
-    expect(reason(make({ initial: 4.68, returnPct: 1.04, relief: false }))).not.toContain('Nie ma zysku')
+    expect(reason(make({ initial: 4.68, returnPct: 1.04, asset: 'foreign' }))).not.toContain('Nie ma zysku')
   })
   it('podział z zyskiem poniżej 1% nie jest rekomendacją', () => {
     const s = make({ initial: 9_600_000, returnPct: 2.2, years: 3, dividendPct: 4.4 })
@@ -134,7 +142,7 @@ describe('opis progu', () => {
   const title = (changes: Partial<Settings>) => describeZones(findZones(make(changes))).title
   it('jeden, brak i kilka', () => {
     expect(title({ initial: 200_000, years: 5 })).toMatch(/^OKI wygrywa od [\d,]+% rocznie$/)
-    expect(title({ initial: 1e6, relief: false, years: 40, nbpPct: 10 })).toBe('OKI nie wygrywa przy żadnym zwrocie')
+    expect(title({ initial: 1e6, asset: 'foreign', years: 40, nbpPct: 10 })).toBe('OKI nie wygrywa przy żadnym zwrocie')
     expect(title({ initial: 120_000, years: 33 })).toMatch(/^OKI wygrywa między .+ a .+ rocznie$/)
     // Remis, potem zwykłe konto, potem OKI aż do końca zakresu
     expect(title({ initial: 102_000, years: 25 })).toBe('OKI wygrywa od 0,2% rocznie')

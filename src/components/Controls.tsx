@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { formatInteger, formatMoney, formatPercent, parseMoney, yearsUnit } from '../lib/format'
 import { LIMITS, clampSetting, advancedChanges, type NumericKey } from '../lib/settings'
-import { okiRateFromNbpPct, type SaleMode, type Settings } from '../lib/simulate'
+import { baseLimit, okiRateFromNbpPct, type Asset, type SaleMode, type Settings } from '../lib/simulate'
 import { TAX } from '../config/tax'
 import { Choice, SliderField } from './fields'
 import { Hint } from './Hint'
@@ -42,6 +42,12 @@ export function Controls({ settings, onChange }: Props) {
     clamp: (value: number) => clampSetting(key, value),
     onChange: (value: number) => onChange({ [key]: value }),
   })
+  const hasRelief = settings.asset !== 'foreign'
+  const usedLimitMax = hasRelief ? baseLimit(settings.asset) : LIMITS.usedLimit.max
+  const isSavings = settings.asset === 'savings'
+  // Dla oszczędności wykorzystany limit znaczy co innego, więc stara kwota nie może zostać.
+  const changeAsset = (asset: Asset) =>
+    onChange(isSavings || asset === 'savings' ? { asset, usedLimit: 0 } : { asset })
   const money = { unit: 'zł', format: formatInteger, parse: parseMoney }
   const percent = { unit: '%', format: formatNumber }
 
@@ -55,16 +61,17 @@ export function Controls({ settings, onChange }: Props) {
         {...money}
         stops={CONTRIBUTION_STOPS}
       />
-      <Choice
+      <Choice<Asset>
         legend="Rodzaj inwestycji"
         hint={
           <Hint term="aktywa z ulgą">
-            Ulga obejmuje polskie akcje i ETF-y, które mają co najmniej{' '}
-            {formatPercent(TAX.reliefMinQualifiedPct)} aktywów kwalifikowanych.
-            Pierwsze {formatMoney(TAX.reliefLimit)} jest wtedy w OKI bez podatku.
+            Ulga obejmuje akcje spółek z kapitałem zakładowym w złotych, obligacje w złotych oraz ETF-y
+            i fundusze, które mają co najmniej {formatPercent(TAX.reliefMinQualifiedPct)} takich aktywów.
+            Obligacje oszczędnościowe i lokaty w złotych mają niższy limit, który jest częścią łącznych{' '}
+            {formatMoney(TAX.reliefLimit)}.
           </Hint>
         }
-        value={settings.relief ? 'relief' : 'foreign'}
+        value={settings.asset}
         options={[
           {
             value: 'relief',
@@ -72,12 +79,17 @@ export function Controls({ settings, onChange }: Props) {
             detail: `Z ulgą: ${formatMoney(TAX.reliefLimit)} bez podatku`,
           },
           {
+            value: 'savings',
+            label: 'Obligacje oszczędnościowe i lokaty',
+            detail: `Z ulgą: ${formatMoney(TAX.savingsLimit)} bez podatku`,
+          },
+          {
             value: 'foreign',
             label: 'All-World i zagraniczne akcje',
             detail: 'Bez ulgi: podatek od całej wartości',
           },
         ]}
-        onChange={(value) => onChange({ relief: value === 'relief' })}
+        onChange={changeAsset}
       />
       <SliderField
         label="Średni zwrot roczny"
@@ -136,7 +148,7 @@ export function Controls({ settings, onChange }: Props) {
             label="Stopa dywidendy"
             hint={
               <Hint term="stopa dywidendy">
-                Część zwrotu, którą spółka wypłaca w gotówce. Na zwykłym koncie od razu tracisz z niej
+                Część zwrotu, którą spółka wypłaca w gotówce. Na zwykłym koncie od razu tracisz z niej{' '}
                 {GAINS_TAX}, a resztę inwestujesz dalej.
               </Hint>
             }
@@ -148,7 +160,7 @@ export function Controls({ settings, onChange }: Props) {
             hint={
               <Hint term="moment sprzedaży">
                 Na zwykłym koncie podatek od zysku płacisz przy sprzedaży. Im później sprzedasz, tym
-                dłużej te pieniądze pracują.
+                dłużej te pieniądze pracują. Dla lokat wybierz „Co roku”, bo podatek od odsetek płacisz na bieżąco.
               </Hint>
             }
             value={settings.saleMode}
@@ -162,13 +174,25 @@ export function Controls({ settings, onChange }: Props) {
             label="Wykorzystany limit"
             hint={
               <Hint term="wykorzystany limit">
-                Limit {formatMoney(TAX.reliefLimit)} jest jeden na osobę. Jeśli masz już w OKI inne
-                aktywa z ulgą, wpisz ich wartość.
+                {isSavings ? (
+                  <>
+                    Limit {formatMoney(TAX.savingsLimit)} jest jeden na osobę. Wpisz wartość innych
+                    oszczędności w OKI. Jeśli masz tam też akcje z ulgą za ponad{' '}
+                    {formatMoney(TAX.reliefLimit - TAX.savingsLimit)}, dodaj nadwyżkę.
+                  </>
+                ) : (
+                  <>
+                    Limit {formatMoney(TAX.reliefLimit)} jest jeden na osobę. Jeśli masz już w OKI inne
+                    aktywa z ulgą, wpisz ich wartość.
+                  </>
+                )}
               </Hint>
             }
-            note={settings.relief ? undefined : 'Limit nie dotyczy aktywów bez ulgi.'}
-            disabled={!settings.relief}
+            note={hasRelief ? undefined : 'Limit nie dotyczy aktywów bez ulgi.'}
+            disabled={!hasRelief}
             {...field('usedLimit')}
+            max={usedLimitMax}
+            clamp={(value) => Math.min(clampSetting('usedLimit', value), usedLimitMax)}
             {...money}
           />
           <SliderField
@@ -178,7 +202,7 @@ export function Controls({ settings, onChange }: Props) {
                 Od {TAX.limitIndexationStartYear} waloryzacja podnosi limit, żeby nadążał za cenami. Tu wpisujesz, o ile procent rocznie.
               </Hint>
             }
-            disabled={!settings.relief}
+            disabled={!hasRelief}
             {...field('indexationPct')}
             {...percent}
           />
