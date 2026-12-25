@@ -47,9 +47,12 @@ const PARAMS: Record<NumericKey, string> = {
 }
 const NUMERIC_KEYS = Object.keys(PARAMS) as NumericKey[]
 
-/** Do adresu trafiają podstawowe ustawienia i te zaawansowane, które ktoś zmienił. */
+/**
+ * Do adresu trafiają podstawowe ustawienia i te zaawansowane, które ktoś zmienił.
+ * Stopa NBP jest zawsze, bo jej wartość domyślna będzie się zmieniać, a stary link ma dawać ten sam wynik.
+ */
 export function toQuery(s: Settings): string {
-  const always: NumericKey[] = ['initial', 'returnPct', 'years']
+  const always: NumericKey[] = ['initial', 'returnPct', 'years', 'nbpPct']
   const query = new URLSearchParams()
   for (const key of NUMERIC_KEYS) {
     if (always.includes(key) || s[key] !== DEFAULTS[key]) query.set(PARAMS[key], String(s[key]))

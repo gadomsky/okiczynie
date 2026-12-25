@@ -5,7 +5,12 @@ import { findZones, optimalSplit, simulate, type Settings } from './simulate'
 import { describeCrossovers, describeSplit, describeZones, getVerdict } from './verdict'
 
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
-const make = (changes: Partial<Settings>): Settings => ({ ...DEFAULTS, ...changes })
+const make = (changes: Partial<Settings>): Settings => ({
+  ...DEFAULTS,
+  // Stawka OKI 0,85% co roku, niezależnie od wartości domyślnej
+  nbpPct: 4.5,
+  ...changes,
+})
 
 describe('format', () => {
   it('kwoty po polsku', () => {
@@ -59,14 +64,17 @@ describe('adres URL', () => {
     expect(fromQuery(toQuery(s))).toEqual(s)
   })
   it('radzi sobie z błędnymi danymi', () => {
-    expect(fromQuery('?kwota=abc&zwrot=999&lata=0')).toEqual(make({ returnPct: 20, years: 1 }))
+    expect(fromQuery('?kwota=abc&zwrot=999&lata=0')).toEqual({ ...DEFAULTS, returnPct: 20, years: 1 })
+  })
+  it('zawsze zapisuje stopę NBP', () => {
+    expect(toQuery(DEFAULTS)).toContain('nbp=')
   })
 })
 
 describe('werdykt', () => {
   const verdict = (s: Settings) => getVerdict(s, simulate(s))
   it('OKI wygrywa o 23 197 zł', () => {
-    const v = verdict(DEFAULTS)
+    const v = verdict(make({}))
     expect(v.winner).toBe('oki')
     expect(plain(formatMoney(v.amount))).toBe('23 197 zł')
   })

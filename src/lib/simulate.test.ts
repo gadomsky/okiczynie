@@ -11,7 +11,12 @@ import {
   type Settings,
 } from './simulate'
 
-const make = (changes: Partial<Settings> = {}): Settings => ({ ...DEFAULTS, ...changes })
+const make = (changes: Partial<Settings> = {}): Settings => ({
+  ...DEFAULTS,
+  // 4,5% daje stałą stawkę 0,85%, jak w tabeli kontrolnej
+  nbpPct: 4.5,
+  ...changes,
+})
 const within1 = (actual: number, expected: number) =>
   expect(Math.abs(actual - expected), `${actual} zamiast ${expected}`).toBeLessThanOrEqual(1)
 

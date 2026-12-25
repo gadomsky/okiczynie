@@ -19,6 +19,6 @@ export const TAX = {
   /** Pierwszy rok, w którym limit jest waloryzowany. */
   limitIndexationStartYear: 2030,
 
-  /** Domyślna stopa NBP. 19% z 4,5% to 0,855%, w dół: 0,85%, tyle co w 2027. */
-  defaultNbpPct: 4.5,
+  /** Domyślna stopa referencyjna NBP, w procentach. Stan z grudnia 2026. */
+  defaultNbpPct: 3.75,
 } as const
